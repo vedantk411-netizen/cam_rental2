@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Bar } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -10,12 +10,44 @@ import {
   Legend,
 } from "chart.js";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 export default function HomePage() {
   const navigate = useNavigate();
 
+  // States for dynamic data
+  const [users, setUsers] = useState([]);
+  const [cameras, setCameras] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+
+  useEffect(() => {
+    // Fetch Users
+    axios.get("http://localhost:5000/api/users")
+      .then(res => setUsers(res.data))
+      .catch(err => console.error("Users fetch error:", err));
+
+    // Fetch Cameras
+    axios.get("http://localhost:5000/api/cameras")
+      .then(res => setCameras(res.data))
+      .catch(err => console.error("Cameras fetch error:", err));
+
+    // Fetch Bookings (if API exists)
+    axios.get("http://localhost:5000/api/bookings")
+      .then(res => setBookings(res.data))
+      .catch(err => console.error("Bookings fetch error:", err));
+
+    // Example notifications (replace with real API if available)
+    setNotifications([
+      "📢 5 cameras due for return today",
+      "✅ Payment of ₹5,000 received from Neha",
+      "📷 New camera added: Sony ZV-E1",
+    ]);
+  }, []);
+
+  // Example Revenue Data (replace with backend aggregation later)
   const revenueData = {
     labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"],
     datasets: [
@@ -60,11 +92,11 @@ export default function HomePage() {
           {/* Stats */}
           <div className="row mb-4">
             {[
-              { title: "Total Cameras", value: 120 },
-              { title: "Active Rentals", value: 35 },
-              { title: "Pending Returns", value: 10, color: "text-warning" },
-              { title: "Total Customers", value: 85 },
-              { title: "Revenue (This Month)", value: "₹75,000", color: "text-success" },
+              { title: "Total Cameras", value: cameras.length },
+              { title: "Active Rentals", value: bookings.filter(b => b.status === "active").length },
+              { title: "Pending Returns", value: bookings.filter(b => b.status === "pending").length, color: "text-warning" },
+              { title: "Total Customers", value: users.length },
+              { title: "Revenue (This Month)", value: "₹75,000", color: "text-success" }, // Replace with API later
             ].map((card, i) => (
               <div className="col-md-2 mb-3" key={i}>
                 <div className="card text-center">
@@ -93,10 +125,10 @@ export default function HomePage() {
                 path: "/bookings",
               },
               {
-                title: "📞 Customer Support",
-                desc: "Resolve issues and help users",
+                title: "👥 Manage Customers",
+                desc: "View and manage customer details",
                 class: "warning",
-                path: "/support",
+                path: '/customers'
               },
             ].map((card, i) => (
               <div className="col-md-4 mb-3" key={i}>
@@ -130,9 +162,9 @@ export default function HomePage() {
                 <div className="card-body">
                   <h5 className="card-title">Notifications</h5>
                   <ul className="list-group">
-                    <li className="list-group-item">📢 5 cameras due for return today</li>
-                    <li className="list-group-item">✅ Payment of ₹5,000 received from Neha</li>
-                    <li className="list-group-item">📷 New camera added: Sony ZV-E1</li>
+                    {notifications.map((note, i) => (
+                      <li className="list-group-item" key={i}>{note}</li>
+                    ))}
                   </ul>
                 </div>
               </div>
@@ -141,6 +173,7 @@ export default function HomePage() {
 
           {/* Customers & Top Cameras */}
           <div className="row">
+            {/* Customers */}
             <div className="col-md-6 mb-3">
               <div className="card">
                 <div className="card-body">
@@ -154,39 +187,31 @@ export default function HomePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>Ravi Kumar</td>
-                        <td>ravi@example.com</td>
-                        <td>29 July</td>
-                      </tr>
-                      <tr>
-                        <td>Neha Sharma</td>
-                        <td>neha@example.com</td>
-                        <td>28 July</td>
-                      </tr>
+                      {users.slice(-5).map((u, i) => (
+                        <tr key={i}>
+                          <td>{u.name}</td>
+                          <td>{u.email}</td>
+                          <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
               </div>
             </div>
 
+            {/* Top Cameras */}
             <div className="col-md-6 mb-3">
               <div className="card">
                 <div className="card-body">
                   <h5 className="card-title">Top Rented Cameras</h5>
                   <ul className="list-group">
-                    <li className="list-group-item d-flex justify-content-between">
-                      <span>Canon EOS 90D</span>
-                      <span className="fw-bold">25 Rentals</span>
-                    </li>
-                    <li className="list-group-item d-flex justify-content-between">
-                      <span>Sony A7 III</span>
-                      <span className="fw-bold">18 Rentals</span>
-                    </li>
-                    <li className="list-group-item d-flex justify-content-between">
-                      <span>Nikon Z6 II</span>
-                      <span className="fw-bold">15 Rentals</span>
-                    </li>
+                    {cameras.slice(0, 3).map((cam, i) => (
+                      <li className="list-group-item d-flex justify-content-between" key={i}>
+                        <span>{cam.model}</span>
+                        <span className="fw-bold">{cam.rentals || 0} Rentals</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>

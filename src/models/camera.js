@@ -10,4 +10,4 @@ const cameraSchema = new mongoose.Schema({
 });
 
 module.exports = mongoose.models.Camera || mongoose.model("Camera", cameraSchema);
-// module.exports = mongoose.model("Camera", cameraSchema);
+
